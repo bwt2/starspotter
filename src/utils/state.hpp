@@ -5,6 +5,6 @@
 #include "core/game_state.hpp"
 #include "core/app_state.hpp"
 
-void setNextState(AppState& app, GameState* newState);
+void setNextState(AppState &app, GameState *newState);
 
 #endif

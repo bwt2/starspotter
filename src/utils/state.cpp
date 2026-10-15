@@ -1,11 +1,11 @@
 #include "state.hpp"
 
-void setNextState(AppState& app, GameState* newState)
+void setNextState(AppState &app, GameState *newState)
 {
-    //If the user doesn't want to exit
-    if(app.gNextState != ExitState::get())
+    // If the user doesn't want to exit
+    if (app.gNextState != ExitState::get())
     {
-        //Set the next state
+        // Set the next state
         app.gNextState = newState;
     }
 }

@@ -9,23 +9,23 @@
 class IndexState : public GameState
 {
 public:
-    //Static accessor
-    static IndexState* get();
+    // Static accessor
+    static IndexState *get();
 
-    //Transitions
-    bool enter() override;
-    bool exit() override;
+    // Transitions
+    bool enter(AppState &app) override;
+    bool exit(AppState &app) override;
 
-    //Main loop functions
-    void handleEvent(AppState& app, SDL_Event& e ) override;
-    void update(AppState& app) override;
-    void render(AppState& app) override;
+    // Main loop functions
+    void handleEvent(AppState &app, SDL_Event &e) override;
+    void update(AppState &app) override;
+    void render(AppState &app) override;
 
 private:
-    //Static instance
+    // Static instance
     static IndexState sIndexState;
 
-    //Private constructor
+    // Private constructor
     IndexState();
 };
 

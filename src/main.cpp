@@ -9,7 +9,7 @@
   including commercial applications, and to alter it and redistribute it
   freely.
 */
-#define SDL_MAIN_USE_CALLBACKS 1  /* use the callbacks instead of main() */
+#define SDL_MAIN_USE_CALLBACKS 1 /* use the callbacks instead of main() */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <SDL3_image/SDL_image.h>
@@ -24,16 +24,16 @@
 
 bool changeState(AppState &app)
 {
-    //Flag successful state changes
-    bool success{ true };
+    // Flag successful state changes
+    bool success{true};
 
-    //If the state needs to be changed
-    if( app.gNextState != nullptr )
+    // If the state needs to be changed
+    if (app.gNextState != nullptr)
     {
-        success = app.gCurrentState->exit() && success;
-        success = app.gNextState->enter() && success;
+        success = app.gCurrentState->exit(app) && success;
+        success = app.gNextState->enter(app) && success;
 
-        //Change the current state ID
+        // Change the current state ID
         app.gCurrentState = app.gNextState;
         app.gNextState = nullptr;
     }
@@ -41,18 +41,77 @@ bool changeState(AppState &app)
     return success;
 }
 
+bool loadMedia(AppState &app)
+{
+    bool success{true};
+    MIX_Audio *musicAudio = MIX_LoadAudio(app.gMixer, "./src/assets/bgm.ogg", false);
+
+    if (musicAudio == nullptr)
+    {
+        SDL_Log("Unable to load music! SDL_mixer error: %s\n", SDL_GetError());
+        success = false;
+    }
+
+    if (app.gMusicTrack = MIX_CreateTrack(app.gMixer); app.gMusicTrack == nullptr)
+    {
+        SDL_Log("Failed to create music track! SDL_mixer Error: %s\n", SDL_GetError());
+        success = false;
+    }
+
+    // 0.0 = silent, 0.5 = half volume, 1.0 = full volume
+    if (!MIX_SetTrackGain(app.gMusicTrack, 0.1f))
+    {
+        SDL_Log("Failed to set music volume: %s", SDL_GetError());
+    }
+
+    if (app.gMusicTrack != nullptr && app.gMixer != nullptr)
+    {
+        // has reference count
+        MIX_SetTrackAudio(app.gMusicTrack, musicAudio);
+    }
+    MIX_DestroyAudio(musicAudio);
+
+    return success;
+}
+
 /* This function runs once at startup. */
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
-    auto* app = new AppState{};
+    auto *app = new AppState{};
     app->gCurrentState = IndexState::get();
 
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) == false)
+    {
+        SDL_Log("SDL could not initialize! SDL error: %s\n", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+
     /* Create the window */
-    if (!SDL_CreateWindowAndRenderer("Starspotter", constants::kScreenWidth, constants::kScreenHeight, SDL_WINDOW_RESIZABLE, &app->window, &app->renderer)) {
+    if (!SDL_CreateWindowAndRenderer("Starspotter", constants::kScreenWidth, constants::kScreenHeight, SDL_WINDOW_RESIZABLE, &app->gWindow, &app->gRenderer))
+    {
         SDL_Log("Couldn't create window and renderer: %s", SDL_GetError());
         delete app;
         return SDL_APP_FAILURE;
     }
+
+    if (MIX_Init() == false)
+    {
+        SDL_Log("SDL_mixer could not initialize! SDL_mixer Error: %s\n", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+
+    if (app->gMixer = MIX_CreateMixerDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, nullptr); app->gMixer == nullptr)
+    {
+        SDL_Log("SDL_mixer could not create mixer! SDL_mixer Error: %s\n", SDL_GetError());
+        return SDL_APP_FAILURE;
+    }
+
+    if (loadMedia(*app) == false)
+    {
+        SDL_Log("Failed to load media!");
+        return SDL_APP_FAILURE;
+    }
+
     *appstate = app;
     return SDL_APP_CONTINUE;
 }
@@ -60,7 +119,7 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 /* This function runs when a new event (mouse input, keypresses, etc) occurs. */
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 {
-    auto& app = *static_cast<AppState*>(appstate);
+    auto &app = *static_cast<AppState *>(appstate);
 
     app.gCurrentState->handleEvent(app, *event);
 
@@ -71,7 +130,7 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event)
 SDL_AppResult SDL_AppIterate(void *appstate)
 {
     // use reference when the object must exist and cannot be null
-    auto& app = *static_cast<AppState*>(appstate);
+    auto &app = *static_cast<AppState *>(appstate);
 
     app.gCurrentState->update(app);
 
@@ -86,11 +145,11 @@ SDL_AppResult SDL_AppIterate(void *appstate)
     // x = ((w / scale) - SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE * SDL_strlen(message)) / 2;
     // y = ((h / scale) - SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE) / 2;
 
-    //Change state if needed
+    // Change state if needed
     if (changeState(app) == false)
     {
-        //Exit on state change failure
-        app.gCurrentState->exit();
+        // Exit on state change failure
+        app.gCurrentState->exit(app);
         app.gCurrentState = ExitState::get();
     }
 
@@ -99,10 +158,10 @@ SDL_AppResult SDL_AppIterate(void *appstate)
         return SDL_APP_SUCCESS;
     }
 
-    //Each state chooses and clears its own background.
+    // Each state chooses and clears its own background.
     app.gCurrentState->render(app);
 
-    SDL_RenderPresent(app.renderer);
+    SDL_RenderPresent(app.gRenderer);
 
     return SDL_APP_CONTINUE;
 }
@@ -111,8 +170,28 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 void SDL_AppQuit(void *appstate, SDL_AppResult result)
 {
     // Use a pointer when null is valid or when you need pointer operations such as delete
-    auto* app = static_cast<AppState*>(appstate);
-    SDL_DestroyRenderer(app->renderer);
-    SDL_DestroyWindow(app->window);
-    delete app;
+    auto *app = static_cast<AppState *>(appstate);
+
+    if (app != nullptr)
+    {
+        // Free music track
+        MIX_DestroyTrack(app->gMusicTrack);
+        app->gMusicTrack = nullptr;
+
+        // Free the mixer
+        MIX_DestroyMixer(app->gMixer);
+        app->gMixer = nullptr;
+
+        SDL_DestroyRenderer(app->gRenderer);
+        app->gRenderer = nullptr;
+
+        SDL_DestroyWindow(app->gWindow);
+        app->gWindow = nullptr;
+
+        delete app;
+        app = nullptr;
+    }
+
+    MIX_Quit();
+    SDL_Quit();
 }

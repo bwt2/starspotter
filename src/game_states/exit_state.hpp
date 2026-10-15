@@ -6,23 +6,23 @@
 class ExitState : public GameState
 {
 public:
-    //Static accessor
-    static ExitState* get();
+    // Static accessor
+    static ExitState *get();
 
-    //Transitions
-    bool enter() override;
-    bool exit() override;
+    // Transitions
+    bool enter(AppState &app) override;
+    bool exit(AppState &app) override;
 
-    //Main loop functions
-    void handleEvent(AppState& app, SDL_Event& e) override;
-    void update(AppState& app) override;
-    void render(AppState& app) override;
+    // Main loop functions
+    void handleEvent(AppState &app, SDL_Event &e) override;
+    void update(AppState &app) override;
+    void render(AppState &app) override;
 
 private:
-    //Static instance
+    // Static instance
     static ExitState sExitState;
 
-    //Private constructor
+    // Private constructor
     ExitState();
 };
 
