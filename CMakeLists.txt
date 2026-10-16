@@ -22,6 +22,9 @@ endif()
 
 # Create your game executable target as usual
 add_executable(hello WIN32 src/main.cpp 
+src/core/l_texture.cpp
+src/core/l_timer.cpp
+src/core/l_button.cpp
 src/utils/state.cpp
 src/game_states/index_state.cpp
 src/game_states/main_state.cpp

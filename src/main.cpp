@@ -59,7 +59,7 @@ bool loadMedia(AppState &app)
     }
 
     // 0.0 = silent, 0.5 = half volume, 1.0 = full volume
-    if (!MIX_SetTrackGain(app.gMusicTrack, 0.1f))
+    if (!MIX_SetTrackGain(app.gMusicTrack, 0.05f))
     {
         SDL_Log("Failed to set music volume: %s", SDL_GetError());
     }
@@ -78,7 +78,6 @@ bool loadMedia(AppState &app)
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
     auto *app = new AppState{};
-    app->gCurrentState = IndexState::get();
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) == false)
     {
@@ -87,10 +86,16 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     }
 
     /* Create the window */
-    if (!SDL_CreateWindowAndRenderer("Starspotter", constants::kScreenWidth, constants::kScreenHeight, SDL_WINDOW_RESIZABLE, &app->gWindow, &app->gRenderer))
+    if (!SDL_CreateWindowAndRenderer("Starspotter", constants::kScreenWidth, constants::kScreenHeight, 0, &app->gWindow, &app->gRenderer))
     {
         SDL_Log("Couldn't create window and renderer: %s", SDL_GetError());
         delete app;
+        return SDL_APP_FAILURE;
+    }
+
+    if (SDL_SetRenderVSync(app->gRenderer, 1) == false)
+    {
+        SDL_Log("Could not enable VSync! SDL error: %s\n", SDL_GetError());
         return SDL_APP_FAILURE;
     }
 
@@ -112,6 +117,14 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
         return SDL_APP_FAILURE;
     }
 
+    app->gCurrentState = IndexState::get();
+
+    if (app->gCurrentState->enter(*app) == false)
+    {
+        app->gCurrentState->exit(*app);
+        app->gCurrentState = ExitState::get();
+    }
+
     *appstate = app;
     return SDL_APP_CONTINUE;
 }
@@ -131,6 +144,8 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 {
     // use reference when the object must exist and cannot be null
     auto &app = *static_cast<AppState *>(appstate);
+
+    app.gCapTimer.start();
 
     app.gCurrentState->update(app);
 
@@ -163,6 +178,15 @@ SDL_AppResult SDL_AppIterate(void *appstate)
 
     SDL_RenderPresent(app.gRenderer);
 
+    constexpr std::uint64_t targetNsPerFrame = 1000000000 / constants::kScreenFps;
+    const std::uint64_t elapsedNs = app.gCapTimer.getTicksNS();
+
+    // if time remaining in frame
+    if (elapsedNs < targetNsPerFrame)
+    {
+        // Sleep remaining frame time
+        SDL_DelayNS(targetNsPerFrame - elapsedNs);
+    }
     return SDL_APP_CONTINUE;
 }
 

@@ -15,3 +15,5 @@ Python3 required if web target
 git clone https://github.com/libsdl-org/SDL_xxxx.git vendored/SDL_xxxx
 git submodule add https://github.com/libsdl-org/SDL_xxxx.git vendored/SDL_xxxx
 ```
+
+0094FFFF

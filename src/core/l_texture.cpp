@@ -45,6 +45,16 @@ bool LTexture::loadFromFile(AppState &app, std::string path)
     return mTexture != nullptr;
 }
 
+void LTexture::setAlpha(std::uint8_t alpha)
+{
+    SDL_SetTextureAlphaMod(mTexture, alpha);
+}
+
+void LTexture::setColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue)
+{
+    SDL_SetTextureColorMod(mTexture, red, green, blue);
+}
+
 void LTexture::destroy()
 {
     // Clean up texture
@@ -54,26 +64,43 @@ void LTexture::destroy()
     mHeight = 0;
 }
 
-void LTexture::render(AppState &app, float x, float y)
+void LTexture::render(AppState &app, float x, float y, SDL_FRect *clip, float width, float height)
 {
     // Set texture position
     SDL_FRect dstRect{x, y, static_cast<float>(mWidth), static_cast<float>(mHeight)};
 
+    // Default to clip dimensions if clip is given
+    if (clip != nullptr)
+    {
+        dstRect.w = clip->w;
+        dstRect.h = clip->h;
+    }
+
+    // Resize if new dimensions are given
+    if (width > 0)
+    {
+        dstRect.w = width;
+    }
+    if (height > 0)
+    {
+        dstRect.h = height;
+    }
+
     // Render texture
-    SDL_RenderTexture(app.gRenderer, mTexture, nullptr, &dstRect);
+    SDL_RenderTexture(app.gRenderer, mTexture, clip, &dstRect);
 }
 
-int LTexture::getWidth()
+int LTexture::getWidth() const
 {
     return mWidth;
 }
 
-int LTexture::getHeight()
+int LTexture::getHeight() const
 {
     return mHeight;
 }
 
-bool LTexture::isLoaded()
+bool LTexture::isLoaded() const
 {
     return mTexture != nullptr;
 }

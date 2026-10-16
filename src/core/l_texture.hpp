@@ -48,6 +48,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include <string>
+#include <cstdint>
 
 #include "core/app_state.hpp"
 
@@ -55,6 +56,9 @@
 class LTexture
 {
 public:
+    // Symbolic constant
+    static constexpr float kOriginalSize = -1.f;
+
     // Initializes texture variables
     LTexture();
 
@@ -79,13 +83,19 @@ public:
     // Cleans up texture
     void destroy();
 
+    // Sets opacity
+    void setAlpha(std::uint8_t alpha);
+
+    // Sets the texture color modulation
+    void setColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue);
+
     // Draws texture
-    void render(AppState &app, float x, float y);
+    void render(AppState &app, float x, float y, SDL_FRect *clip = nullptr, float width = kOriginalSize, float height = kOriginalSize);
 
     // Gets texture attributes
-    int getWidth();
-    int getHeight();
-    bool isLoaded();
+    int getWidth() const;
+    int getHeight() const;
+    bool isLoaded() const;
 
 private:
     // Contains texture data
