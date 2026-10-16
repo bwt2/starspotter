@@ -30,6 +30,12 @@ src/game_states/index_state.cpp
 src/game_states/main_state.cpp
 src/game_states/exit_state.cpp)
 
+if(EMSCRIPTEN)
+  target_link_options(hello PRIVATE
+    "SHELL:--preload-file ${CMAKE_CURRENT_SOURCE_DIR}/src/assets@/src/assets"
+  )
+endif()
+
 target_include_directories(hello PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )

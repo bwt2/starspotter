@@ -64,7 +64,7 @@ bool loadMedia(AppState &app)
         SDL_Log("Failed to set music volume: %s", SDL_GetError());
     }
 
-    if (app.gMusicTrack != nullptr && app.gMixer != nullptr)
+    if (app.gMusicTrack != nullptr && app.gMixer != nullptr && musicAudio != nullptr)
     {
         // has reference count
         MIX_SetTrackAudio(app.gMusicTrack, musicAudio);
